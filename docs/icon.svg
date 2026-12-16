@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512" role="img" aria-label="ByteWatch icon">
   <!-- Same drawing as app/src/main/res/drawable/ic_launcher_*.xml, in a circle. -->
   <circle cx="54" cy="54" r="36" fill="#006A60"/>
-  <path d="M46,36V70M38,62L46,70L54,62" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M62,72V38M54,46L62,38L70,46" fill="none" stroke="#9EF2E4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M44.8,33.3V72.4M35.6,63.2L44.8,72.4L54,63.2" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M63.2,74.7V35.6M54,44.8L63.2,35.6L72.4,44.8" fill="none" stroke="#9EF2E4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

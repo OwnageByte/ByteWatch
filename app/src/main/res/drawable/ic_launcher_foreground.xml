@@ -8,15 +8,15 @@
     android:viewportHeight="108">
     <!-- Download -->
     <path
-        android:pathData="M46,36V70M38,62L46,70L54,62"
-        android:strokeWidth="5"
+        android:pathData="M44.8,33.3V72.4M35.6,63.2L44.8,72.4L54,63.2"
+        android:strokeWidth="6"
         android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <!-- Upload -->
     <path
-        android:pathData="M62,72V38M54,46L62,38L70,46"
-        android:strokeWidth="5"
+        android:pathData="M63.2,74.7V35.6M54,44.8L63.2,35.6L72.4,44.8"
+        android:strokeWidth="6"
         android:strokeColor="#9EF2E4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
