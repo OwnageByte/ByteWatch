@@ -15,8 +15,14 @@ object SpeedIconRenderer {
     private const val SIZE = 96
 
     // Narrow font for the number so three digits fit at full height.
-    private val numberPaint = textPaint(Typeface.create("sans-serif-condensed", Typeface.BOLD), 73f)
-    private val unitPaint = textPaint(Typeface.create("sans-serif", Typeface.BOLD), 39f)
+    private val numberPaint = textPaint(Typeface.create("sans-serif-condensed", Typeface.BOLD), 75f)
+    // The unit is drawn slightly wider and heavier than plain bold so it stays readable
+    // at its small height.
+    private val unitPaint = textPaint(Typeface.create("sans-serif", Typeface.BOLD), 40f).apply {
+        style = Paint.Style.FILL_AND_STROKE
+        strokeWidth = 0.5f
+    }
+    private const val UNIT_WIDTH_SCALE = 1.1f
 
     private fun textPaint(face: Typeface, size: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -29,17 +35,26 @@ object SpeedIconRenderer {
     fun render(value: String, unit: String): Bitmap {
         val bitmap = createBitmap(SIZE, SIZE)
         val canvas = Canvas(bitmap)
-        drawFitted(canvas, value, numberPaint, baseline = 54f)
-        drawFitted(canvas, unit, unitPaint, baseline = 92f)
+        drawFitted(canvas, value, numberPaint, baseline = 55.5f)
+        drawFitted(canvas, unit, unitPaint, baseline = 93.5f, widthScale = UNIT_WIDTH_SCALE)
         return bitmap
     }
 
-    /** Draws [text] centred; if it is too wide, squeezes it sideways so its height stays the same. */
-    private fun drawFitted(canvas: Canvas, text: String, paint: Paint, baseline: Float) {
-        paint.textScaleX = 1f
+    /**
+     * Draws [text] centred, stretched sideways by [widthScale]. If it is too wide, it is
+     * squeezed sideways instead, so its height stays the same.
+     */
+    private fun drawFitted(
+        canvas: Canvas,
+        text: String,
+        paint: Paint,
+        baseline: Float,
+        widthScale: Float = 1f,
+    ) {
+        paint.textScaleX = widthScale
         val width = paint.measureText(text)
         if (width > SIZE) {
-            paint.textScaleX = SIZE / width
+            paint.textScaleX = widthScale * SIZE / width
         }
         canvas.drawText(text, SIZE / 2f, baseline, paint)
     }

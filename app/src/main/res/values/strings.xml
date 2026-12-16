@@ -8,12 +8,13 @@
     <!-- %1$s is the number, %2$s the unit, e.g. "1.5 MB/s" -->
     <string name="speed_value_with_unit">%1$s %2$s</string>
 
-    <!-- Live speed notification -->
+    <!-- Live speed notification. \u0020 keeps the extra spaces, which Android would otherwise collapse. -->
     <string name="speed_channel_name">Live speed</string>
     <string name="speed_channel_description">Shows your current internet speed in the status bar.</string>
-    <string name="speed_notification_title">↓ %1$s   ↑ %2$s</string>
+    <string name="speed_notification_title">↓ %1$s\u0020\u0020\u0020↑ %2$s</string>
     <string name="speed_notification_text">Tap to open ByteWatch</string>
-    <string name="speed_action_stop">Stop</string>
+    <!-- %1$s is today's mobile data, %2$s today's Wi-Fi data, e.g. "Mobile: 461.5 MB   Wi-Fi: 3.1 GB" -->
+    <string name="speed_notification_usage">Mobile: %1$s\u0020\u0020\u0020Wi-Fi: %2$s</string>
 
     <!-- Main screen -->
     <string name="speed_monitor_title">Live speed</string>

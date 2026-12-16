@@ -20,6 +20,9 @@ data class UsageSummary(val apps: List<AppUsage>) {
     val totalBytes: Long = wifiBytes + mobileBytes
 }
 
+/** Whole-phone totals; null when Android couldn't provide one. */
+data class DeviceTotals(val mobileBytes: Long?, val wifiBytes: Long?)
+
 /** Who a Linux user id belongs to. Several ids can share one identity (e.g. Android system). */
 data class AppIdentity(val key: String, val label: String, val packageName: String?)
 

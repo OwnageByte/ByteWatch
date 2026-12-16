@@ -24,6 +24,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
 import io.github.ownagebyte.bytewatch.MainActivity
 import io.github.ownagebyte.bytewatch.R
+import io.github.ownagebyte.bytewatch.usage.DataSizeFormatter
+import io.github.ownagebyte.bytewatch.usage.DeviceTotals
+import io.github.ownagebyte.bytewatch.usage.UsageAccess
+import io.github.ownagebyte.bytewatch.usage.UsageRepository
+import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,7 +48,20 @@ class SpeedMonitorService : Service() {
     private var lastSampleTime = 0L
     private var sampling = false
     private var receiverRegistered = false
-    private var lastShown: Pair<FormattedSpeed, FormattedSpeed>? = null
+    /** What the notification shows now, to skip updates that would change nothing. */
+    private var lastShown: Any? = null
+
+    /** Today's "Mobile … Wi-Fi …" line, or null without usage access. */
+    private var usageText: String? = null
+    private val usageExecutor = Executors.newSingleThreadExecutor()
+    private lateinit var usageRepository: UsageRepository
+
+    private val usageRefresher = object : Runnable {
+        override fun run() {
+            refreshUsage()
+            handler.postDelayed(this, USAGE_REFRESH_INTERVAL_MS)
+        }
+    }
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -66,15 +84,11 @@ class SpeedMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         notificationManager = getSystemService(NotificationManager::class.java)
+        usageRepository = UsageRepository(this)
         createChannel()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopForegroundAndSelf()
-            return START_NOT_STICKY
-        }
-
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         } else {
@@ -112,6 +126,7 @@ class SpeedMonitorService : Service() {
             unregisterReceiver(screenReceiver)
             receiverRegistered = false
         }
+        usageExecutor.shutdownNow()
         _isRunning.value = false
         super.onDestroy()
     }
@@ -123,11 +138,37 @@ class SpeedMonitorService : Service() {
         lastTxBytes = TrafficStats.getTotalTxBytes()
         lastSampleTime = SystemClock.elapsedRealtime()
         handler.postDelayed(ticker, SAMPLE_INTERVAL_MS)
+        handler.post(usageRefresher)
     }
 
     private fun stopSampling() {
         sampling = false
         handler.removeCallbacks(ticker)
+        handler.removeCallbacks(usageRefresher)
+    }
+
+    /**
+     * Reads today's mobile and Wi-Fi totals off the main thread. Without usage access
+     * the line falls back to "Tap to open ByteWatch". The next speed tick shows it.
+     */
+    private fun refreshUsage() {
+        usageExecutor.execute {
+            val text = try {
+                if (UsageAccess.isGranted(this)) usageLine(usageRepository.todayDeviceTotals()) else null
+            } catch (e: Exception) {
+                null
+            }
+            handler.post { usageText = text }
+        }
+    }
+
+    private fun usageLine(totals: DeviceTotals): String? {
+        if (totals.mobileBytes == null && totals.wifiBytes == null) return null
+        return getString(
+            R.string.speed_notification_usage,
+            DataSizeFormatter.format(totals.mobileBytes ?: 0).label(this),
+            DataSizeFormatter.format(totals.wifiBytes ?: 0).label(this)
+        )
     }
 
     private fun sample() {
@@ -145,7 +186,7 @@ class SpeedMonitorService : Service() {
         lastTxBytes = tx
         lastSampleTime = now
 
-        val shown = SpeedFormatter.format(downPerSecond) to SpeedFormatter.format(upPerSecond)
+        val shown = Triple(SpeedFormatter.format(downPerSecond), SpeedFormatter.format(upPerSecond), usageText)
         if (shown == lastShown) return
         notificationManager.notify(NOTIFICATION_ID, buildNotification(downPerSecond, upPerSecond))
     }
@@ -153,7 +194,7 @@ class SpeedMonitorService : Service() {
     private fun buildNotification(downPerSecond: Long, upPerSecond: Long): Notification {
         val down = SpeedFormatter.format(downPerSecond)
         val up = SpeedFormatter.format(upPerSecond)
-        lastShown = down to up
+        lastShown = Triple(down, up, usageText)
         val total = SpeedFormatter.format(downPerSecond + upPerSecond)
 
         val openApp = PendingIntent.getActivity(
@@ -161,24 +202,18 @@ class SpeedMonitorService : Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val stop = PendingIntent.getService(
-            this, 0,
-            Intent(this, SpeedMonitorService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(IconCompat.createWithBitmap(SpeedIconRenderer.render(total.value, total.unitLabel(this))))
             .setContentTitle(getString(R.string.speed_notification_title, down.label(this), up.label(this)))
-            .setContentText(getString(R.string.speed_notification_text))
+            .setContentText(usageText ?: getString(R.string.speed_notification_text))
             .setContentIntent(openApp)
-            .addAction(0, getString(R.string.speed_action_stop), stop)
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setVisibility(NotificationCompat.VISIBILITY_SECRET)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
@@ -188,7 +223,9 @@ class SpeedMonitorService : Service() {
         val channel = NotificationChannel(
             CHANNEL_ID,
             getString(R.string.speed_channel_name),
-            NotificationManager.IMPORTANCE_LOW
+            // Default importance keeps it with other notifications instead of in the
+            // "Silent" group at the bottom; sound and vibration are turned off below.
+            NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
             description = getString(R.string.speed_channel_description)
             setSound(null, null)
@@ -198,18 +235,18 @@ class SpeedMonitorService : Service() {
             lockscreenVisibility = Notification.VISIBILITY_SECRET
         }
         notificationManager.createNotificationChannel(channel)
+        // A channel's importance can't change after it's created, so the old
+        // low-importance channel was replaced by a new one.
+        notificationManager.deleteNotificationChannel(OLD_CHANNEL_ID)
     }
 
-    private fun stopForegroundAndSelf() {
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
-    }
 
     companion object {
-        private const val CHANNEL_ID = "live_speed"
+        private const val CHANNEL_ID = "live_speed_status"
+        private const val OLD_CHANNEL_ID = "live_speed"
         private const val NOTIFICATION_ID = 1
         private const val SAMPLE_INTERVAL_MS = 1000L
-        private const val ACTION_STOP = "io.github.ownagebyte.bytewatch.action.STOP_SPEED_MONITOR"
+        private const val USAGE_REFRESH_INTERVAL_MS = 60_000L
 
         private val _isRunning = MutableStateFlow(false)
         val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()

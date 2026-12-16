@@ -12,10 +12,11 @@ Open-source Android app that shows live internet speed in your notifications and
 ### Live speed
 
 - The status bar icon shows the combined download and upload speed. The notification shows each one separately, for example `↓ 1.2 MB/s   ↑ 340 KB/s`.
+- With usage access, the notification also shows today's mobile and Wi-Fi data, for example `Mobile: 461.5 MB   Wi-Fi: 3.1 GB`, refreshed every minute.
 - Speeds are shown in KB/s, MB/s and GB/s.
 - The notification makes no sound or vibration and is hidden on the lock screen.
 - Speed is checked once a second, and checking pauses while the screen is off to save battery.
-- It starts when you open the app, when the phone restarts and when the app updates. **Stop** turns it off until the next of these.
+- It starts when you open the app, when the phone restarts and when the app updates. **Stop** in the app turns it off until the next of these.
 
 ### Data usage
 

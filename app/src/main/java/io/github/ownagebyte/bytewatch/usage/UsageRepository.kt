@@ -20,10 +20,23 @@ class UsageRepository(context: Context) {
     private val packageManager = context.packageManager
 
     /** Usage from local midnight until now. Throws [SecurityException] without usage access. */
-    fun loadToday(): UsageSummary {
-        val start = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        return load(start, System.currentTimeMillis())
+    fun loadToday(): UsageSummary = load(startOfToday(), System.currentTimeMillis())
+
+    /**
+     * Whole-phone totals from local midnight until now, the same numbers Settings shows.
+     * Throws [SecurityException] without usage access.
+     */
+    fun todayDeviceTotals(): DeviceTotals {
+        val start = startOfToday()
+        val end = System.currentTimeMillis()
+        return DeviceTotals(
+            mobileBytes = deviceTotal(TYPE_MOBILE, start, end),
+            wifiBytes = deviceTotal(TYPE_WIFI, start, end)
+        )
     }
+
+    private fun startOfToday(): Long =
+        LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     fun load(startMillis: Long, endMillis: Long): UsageSummary {
         val wifi = HashMap<Int, Long>()
