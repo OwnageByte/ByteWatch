@@ -25,6 +25,7 @@
 - It starts when you open the app, when the phone restarts and when the app updates. **Stop** in the app turns it off until the next of these.
 - While the phone has no internet, about half a second after it drops, the notification switches to a quiet **No internet connection** notice. Wi-Fi that's connected but can't reach the internet counts as offline. The speed comes back as soon as the internet does, with any battery setting.
 - To hide the notification completely while offline, turn off ByteWatch's **Offline status** notifications. **Settings > Hide while offline** opens that setting. Apps can't create a notification type that starts switched off, so this is a one-time step.
+- If Android stops ByteWatch while the phone is offline, live speed restarts by itself when the internet comes back. On Android 12 and newer this needs **Unrestricted** battery usage (**Settings > Battery usage** opens App info; choose **App battery usage**, then **Unrestricted**). Otherwise it comes back when you open ByteWatch.
 
 ### Data usage
 
@@ -41,7 +42,7 @@
 
 - The gear button next to the title opens Settings. Back returns to the main screen.
 - **Theme**: **System** (the default) follows the phone's dark mode; **Light** and **Dark** keep ByteWatch one way. Then a color: Teal (the default), Blue, Green or Amber, each with a light and a dark version. The choices are saved on the phone.
-- **Live speed**: shows whether notifications are on and whether the notification hides while offline, and opens each setting.
+- **Live speed**: shows whether notifications are on, whether the notification hides while offline, and whether battery usage is Unrestricted, and opens each setting.
 - **Data usage**: shows whether usage access is allowed, and opens that setting.
 - **About**: the version, and a link to the source code.
 

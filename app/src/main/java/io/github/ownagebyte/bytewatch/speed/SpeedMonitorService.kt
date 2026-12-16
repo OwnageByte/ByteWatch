@@ -196,6 +196,8 @@ class SpeedMonitorService : Service() {
         Log.d(TAG, "Online, showing the speed")
         showing = true
         _isOffline.value = false
+        // Back online while still running, so there's nothing to wake for.
+        NetworkWake.unregister(this)
         showAsForeground(SPEED_NOTIFICATION_ID, buildNotification(0, 0))
         if (getSystemService(PowerManager::class.java).isInteractive) startSampling()
     }
@@ -208,6 +210,8 @@ class SpeedMonitorService : Service() {
         Log.d(TAG, "Offline, hiding the speed")
         showing = false
         _isOffline.value = true
+        // If Android stops ByteWatch while offline, this wakes it when the internet returns.
+        NetworkWake.register(this)
         stopSampling()
         showAsForeground(OFFLINE_NOTIFICATION_ID, buildOfflineNotification())
         lastShown = null
@@ -428,6 +432,8 @@ class SpeedMonitorService : Service() {
 
         /** Stops live speed until the app is opened again, the phone restarts or the app updates. */
         fun stop(context: Context) {
+            // Otherwise the next reconnect would start it again.
+            NetworkWake.unregister(context)
             context.stopService(Intent(context, SpeedMonitorService::class.java))
         }
     }

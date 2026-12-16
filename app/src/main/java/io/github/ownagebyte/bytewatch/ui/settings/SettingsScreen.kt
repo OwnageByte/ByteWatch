@@ -59,12 +59,14 @@ private const val SOURCE_URL = "https://github.com/OwnageByte/ByteWatch"
 private data class SystemState(
     val notificationsOn: Boolean,
     val hidesWhileOffline: Boolean,
+    val batteryUnrestricted: Boolean,
     val usageAccess: Boolean,
 )
 
 private fun readState(context: Context) = SystemState(
     notificationsOn = SystemSettings.notificationsEnabled(context),
     hidesWhileOffline = SystemSettings.hidesWhileOffline(context),
+    batteryUnrestricted = SystemSettings.batteryUnrestricted(context),
     usageAccess = UsageAccess.isGranted(context),
 )
 
@@ -90,6 +92,7 @@ fun SettingsScreen(onBack: () -> Unit, contentPadding: PaddingValues, modifier: 
         onSelectDarkMode = { ThemePreference.setDarkMode(context, it) },
         onOpenNotifications = { SystemSettings.openNotificationSettings(context) },
         onOpenOffline = { SystemSettings.openOfflineChannelSettings(context) },
+        onOpenBattery = { SystemSettings.openAppInfo(context) },
         onOpenUsageAccess = { UsageAccess.openSettings(context) },
         onOpenSource = { SystemSettings.openWebPage(context, SOURCE_URL) },
         contentPadding = contentPadding,
@@ -108,6 +111,7 @@ private fun SettingsContent(
     onSelectDarkMode: (DarkMode) -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenOffline: () -> Unit,
+    onOpenBattery: () -> Unit,
     onOpenUsageAccess: () -> Unit,
     onOpenSource: () -> Unit,
     contentPadding: PaddingValues,
@@ -179,6 +183,12 @@ private fun SettingsContent(
                     title = R.string.settings_hide_offline,
                     summary = if (state.hidesWhileOffline) R.string.settings_hide_offline_on else R.string.settings_hide_offline_off,
                     onClick = onOpenOffline
+                )
+                HorizontalDivider()
+                SettingRow(
+                    title = R.string.settings_battery,
+                    summary = if (state.batteryUnrestricted) R.string.settings_battery_on else R.string.settings_battery_off,
+                    onClick = onOpenBattery
                 )
             }
 
@@ -279,13 +289,14 @@ private fun SettingsPreview() {
         SettingsContent(
             theme = AppTheme.TEAL,
             darkMode = DarkMode.SYSTEM,
-            state = SystemState(notificationsOn = true, hidesWhileOffline = false, usageAccess = true),
+            state = SystemState(notificationsOn = true, hidesWhileOffline = false, batteryUnrestricted = false, usageAccess = true),
             version = "1.0",
             onBack = {},
             onSelectTheme = {},
             onSelectDarkMode = {},
             onOpenNotifications = {},
             onOpenOffline = {},
+            onOpenBattery = {},
             onOpenUsageAccess = {},
             onOpenSource = {},
             contentPadding = PaddingValues()

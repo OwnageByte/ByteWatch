@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
@@ -33,6 +34,19 @@ object SystemSettings {
         val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
             .putExtra(Settings.EXTRA_CHANNEL_ID, SpeedMonitorService.OFFLINE_CHANNEL_ID)
+        start(context, intent)
+    }
+
+    /** True when ByteWatch's battery usage is Unrestricted, so Android lets it restart in the background. */
+    fun batteryUnrestricted(context: Context): Boolean =
+        context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+
+    /**
+     * Opens ByteWatch's App info page. Android has no direct link to the battery usage
+     * setting itself; it's one tap further, under App battery usage.
+     */
+    fun openAppInfo(context: Context) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
         start(context, intent)
     }
 

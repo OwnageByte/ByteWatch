@@ -88,6 +88,9 @@
     <string name="settings_hide_offline">Hide while offline</string>
     <string name="settings_hide_offline_on">On. Nothing shows while you\'re offline.</string>
     <string name="settings_hide_offline_off">Off. Shows No internet connection while you\'re offline. Turn off Offline status to hide it.</string>
+    <string name="settings_battery">Battery usage</string>
+    <string name="settings_battery_on">Unrestricted. Live speed can restart by itself if Android stops it.</string>
+    <string name="settings_battery_off">Optimized. If Android stops live speed, it comes back when you open ByteWatch. To let it restart by itself, open App battery usage and choose Unrestricted.</string>
     <string name="settings_data_usage">Data usage</string>
     <string name="settings_usage_access">Usage access</string>
     <string name="settings_usage_access_on">Allowed</string>
