@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -129,7 +130,7 @@ fun SpeedMonitorCard(
                     )
                 }
                 if (running) {
-                    OutlinedButton(onClick = onStop) {
+                    OutlinedButton(onClick = onStop, border = tealBorder()) {
                         Text(stringResource(R.string.speed_monitor_stop))
                     }
                 } else {
@@ -140,7 +141,7 @@ fun SpeedMonitorCard(
             }
             if (notificationsBlocked) {
                 Text(stringResource(R.string.notifications_off_message))
-                OutlinedButton(onClick = onOpenSettings) {
+                OutlinedButton(onClick = onOpenSettings, border = tealBorder()) {
                     Text(stringResource(R.string.notifications_open_settings))
                 }
             }
@@ -171,3 +172,7 @@ private fun SpeedMonitorCardPreview() {
         )
     }
 }
+
+/** Outlined buttons get a border in the main color instead of grey, so they read as ByteWatch's. */
+@Composable
+private fun tealBorder() = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
