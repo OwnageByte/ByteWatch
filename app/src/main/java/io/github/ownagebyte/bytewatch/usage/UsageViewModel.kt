@@ -5,11 +5,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 sealed interface UsageUiState {
     data object Loading : UsageUiState
@@ -24,17 +26,59 @@ class UsageViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow<UsageUiState>(UsageUiState.Loading)
     val state: StateFlow<UsageUiState> = _state.asStateFlow()
 
-    /** Re-reads today's usage. Called whenever the screen comes back into view. */
+    private val _period = MutableStateFlow(UsagePeriod(PeriodType.DAY, LocalDate.now()))
+    /** The day, month or year being shown. Starts at today. */
+    val period: StateFlow<UsagePeriod> = _period.asStateFlow()
+
+    private val _earliestDataDate = MutableStateFlow<LocalDate?>(null)
+    /** The oldest day Android still has data for, or null until known. */
+    val earliestDataDate: StateFlow<LocalDate?> = _earliestDataDate.asStateFlow()
+
+    private var loadJob: Job? = null
+
+    /** Re-reads usage for the current period. Called whenever the screen comes back into view. */
     fun refresh() {
         if (!UsageAccess.isGranted(getApplication())) {
             _state.value = UsageUiState.NoAccess
             return
         }
         // Keep showing the old list while refreshing, so it doesn't flicker.
-        if (_state.value !is UsageUiState.Loaded) _state.value = UsageUiState.Loading
+        load(showLoading = _state.value !is UsageUiState.Loaded)
         viewModelScope.launch {
+            _earliestDataDate.value = try {
+                withContext(Dispatchers.IO) { repository.earliestDataDate() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+
+    fun selectType(type: PeriodType) = show(_period.value.withType(type))
+
+    fun showPrevious() {
+        if (_period.value.hasPrevious(_earliestDataDate.value)) show(_period.value.previous())
+    }
+
+    fun showNext() {
+        val today = LocalDate.now()
+        if (_period.value.hasNext(today)) show(_period.value.next(today))
+    }
+
+    private fun show(period: UsagePeriod) {
+        if (period == _period.value) return
+        _period.value = period
+        if (_state.value != UsageUiState.NoAccess) load(showLoading = true)
+    }
+
+    private fun load(showLoading: Boolean) {
+        val period = _period.value
+        if (showLoading) _state.value = UsageUiState.Loading
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _state.value = try {
-                UsageUiState.Loaded(withContext(Dispatchers.IO) { repository.loadToday() })
+                UsageUiState.Loaded(withContext(Dispatchers.IO) { repository.load(period) })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {

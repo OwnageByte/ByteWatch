@@ -9,6 +9,7 @@ import android.os.Process
 import io.github.ownagebyte.bytewatch.R
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
  * Reads per-app data usage straight from Android's NetworkStatsManager.
@@ -19,15 +20,44 @@ class UsageRepository(context: Context) {
     private val networkStats = context.getSystemService(NetworkStatsManager::class.java)
     private val packageManager = context.packageManager
 
-    /** Usage from local midnight until now. Throws [SecurityException] without usage access. */
-    fun loadToday(): UsageSummary = load(startOfToday(), System.currentTimeMillis())
+    /**
+     * Usage for [period], up to now if it hasn't ended yet.
+     * Throws [SecurityException] without usage access.
+     */
+    fun load(period: UsagePeriod): UsageSummary {
+        val now = System.currentTimeMillis()
+        return load(millis(period.start), minOf(millis(period.endExclusive), now))
+    }
+
+    /**
+     * The first day Android still has data for, found by checking how much data was used
+     * before a given day (that only ever grows, so a binary search needs ~11 queries).
+     * Returns null when there is no data at all. Throws [SecurityException] without usage access.
+     */
+    fun earliestDataDate(): LocalDate? {
+        val today = LocalDate.now()
+        fun hasDataThrough(day: LocalDate): Boolean {
+            val end = millis(day.plusDays(1))
+            return (deviceTotal(TYPE_WIFI, 0, end) ?: 0L) + (deviceTotal(TYPE_MOBILE, 0, end) ?: 0L) > 0
+        }
+        if (!hasDataThrough(today)) return null
+        var noData = today.minusYears(MAX_HISTORY_YEARS)
+        if (hasDataThrough(noData)) return noData
+        var hasData = today
+        // Invariant: no data through noData, some data through hasData.
+        while (ChronoUnit.DAYS.between(noData, hasData) > 1) {
+            val middle = noData.plusDays(ChronoUnit.DAYS.between(noData, hasData) / 2)
+            if (hasDataThrough(middle)) hasData = middle else noData = middle
+        }
+        return hasData
+    }
 
     /**
      * Whole-phone totals from local midnight until now, the same numbers Settings shows.
      * Throws [SecurityException] without usage access.
      */
     fun todayDeviceTotals(): DeviceTotals {
-        val start = startOfToday()
+        val start = millis(LocalDate.now())
         val end = System.currentTimeMillis()
         return DeviceTotals(
             mobileBytes = deviceTotal(TYPE_MOBILE, start, end),
@@ -35,8 +65,9 @@ class UsageRepository(context: Context) {
         )
     }
 
-    private fun startOfToday(): Long =
-        LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    /** Local midnight at the start of [day]. */
+    private fun millis(day: LocalDate): Long =
+        day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     fun load(startMillis: Long, endMillis: Long): UsageSummary {
         val wifi = HashMap<Int, Long>()
@@ -119,6 +150,9 @@ class UsageRepository(context: Context) {
     }
 
     private companion object {
+        /** How far back to look for Android's oldest data. */
+        const val MAX_HISTORY_YEARS = 3L
+
         // NetworkStatsManager still takes the legacy network types.
         @Suppress("DEPRECATION")
         const val TYPE_WIFI = ConnectivityManager.TYPE_WIFI

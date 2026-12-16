@@ -48,6 +48,8 @@ fun MainScreen(
 ) {
     val context = LocalContext.current
     val usageState by usageViewModel.state.collectAsStateWithLifecycle()
+    val period by usageViewModel.period.collectAsStateWithLifecycle()
+    val earliestDataDate by usageViewModel.earliestDataDate.collectAsStateWithLifecycle()
 
     // Re-read usage each time the screen is shown, e.g. after granting usage access in Settings.
     LifecycleResumeEffect(Unit) {
@@ -73,7 +75,12 @@ fun MainScreen(
         SpeedMonitorSection()
         UsageSection(
             state = usageState,
+            period = period,
+            earliestDataDate = earliestDataDate,
             onGrantAccess = { UsageAccess.openSettings(context) },
+            onSelectType = usageViewModel::selectType,
+            onPrevious = usageViewModel::showPrevious,
+            onNext = usageViewModel::showNext,
             modifier = Modifier.weight(1f),
             listBottomPadding = contentPadding.calculateBottomPadding() + 16.dp
         )

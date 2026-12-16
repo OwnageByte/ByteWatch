@@ -5,9 +5,8 @@ Open-source Android app that shows live internet speed in your notifications and
 ## Features
 
 - [x] Live internet speed in the status bar and a silent notification
-- [x] Per-app data usage for today
+- [x] Per-app data usage by day, month and year
 - [x] Wi-Fi and mobile data shown separately
-- [ ] Filter usage by day, month and year
 
 ### Live speed
 
@@ -20,7 +19,9 @@ Open-source Android app that shows live internet speed in your notifications and
 
 ### Data usage
 
-- Shows how much data each app used today, biggest first, with Wi-Fi and mobile data shown separately.
+- Shows how much data each app used in a day, month or year, biggest first, with Wi-Fi and mobile data shown separately.
+- Starts at today. Use **Day**, **Month** and **Year** to switch, and the arrows to go back or forward.
+- When a period goes back further than Android's history, the app says from which date data is available.
 - The numbers come from the records Android already keeps; ByteWatch stores nothing itself.
 - Needs **usage access**. The app explains why and opens the right settings page.
 - The operating system, removed apps and hotspot/tethering are each shown as one entry.

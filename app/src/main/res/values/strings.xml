@@ -34,7 +34,16 @@
     <string name="data_value_with_unit">%1$s %2$s</string>
 
     <!-- Data usage -->
-    <string name="usage_today_title">Today</string>
+    <string name="usage_title">Data usage</string>
+    <string name="usage_period_day">Day</string>
+    <string name="usage_period_month">Month</string>
+    <string name="usage_period_year">Year</string>
+    <string name="usage_today">Today</string>
+    <string name="usage_yesterday">Yesterday</string>
+    <string name="usage_previous_period">Previous</string>
+    <string name="usage_next_period">Next</string>
+    <!-- %1$s is a date, e.g. "17 Sept 2026" -->
+    <string name="usage_data_since">Android has data since %1$s.</string>
     <string name="usage_access_title">See which apps use your data</string>
     <string name="usage_access_body">Android already records how much data each app uses. ByteWatch needs usage access to read it. Your data stays on your phone.</string>
     <string name="usage_access_steps">Tap Grant access, choose ByteWatch and turn on usage access.</string>
@@ -44,7 +53,7 @@
     <string name="usage_mobile">Mobile</string>
     <!-- %1$s is Wi-Fi data, %2$s is mobile data, e.g. "Wi-Fi 120 MB · Mobile 8.5 MB" -->
     <string name="usage_breakdown">Wi-Fi %1$s · Mobile %2$s</string>
-    <string name="usage_empty">No data used yet today.</string>
+    <string name="usage_empty">No data used in this period.</string>
     <string name="usage_error">Couldn\'t read data usage. Try again later.</string>
     <string name="usage_android_system">Android system</string>
     <string name="usage_removed_apps">Removed apps</string>
