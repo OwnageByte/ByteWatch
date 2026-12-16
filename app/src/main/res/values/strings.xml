@@ -1,3 +1,26 @@
 <resources>
     <string name="app_name">ByteWatch</string>
+
+    <!-- Speed units and format -->
+    <string name="speed_unit_kb">KB/s</string>
+    <string name="speed_unit_mb">MB/s</string>
+    <string name="speed_unit_gb">GB/s</string>
+    <!-- %1$s is the number, %2$s the unit, e.g. "1.5 MB/s" -->
+    <string name="speed_value_with_unit">%1$s %2$s</string>
+
+    <!-- Live speed notification -->
+    <string name="speed_channel_name">Live speed</string>
+    <string name="speed_channel_description">Shows your current internet speed in the status bar.</string>
+    <string name="speed_notification_title">↓ %1$s   ↑ %2$s</string>
+    <string name="speed_notification_text">Tap to open ByteWatch</string>
+    <string name="speed_action_stop">Stop</string>
+
+    <!-- Main screen -->
+    <string name="speed_monitor_title">Live speed</string>
+    <string name="speed_monitor_running">Showing your internet speed in the status bar.</string>
+    <string name="speed_monitor_stopped">Live speed is off.</string>
+    <string name="speed_monitor_start">Start</string>
+    <string name="speed_monitor_stop">Stop</string>
+    <string name="notifications_off_message">ByteWatch needs notifications to show your speed in the status bar. Turn them on in Settings.</string>
+    <string name="notifications_open_settings">Open settings</string>
 </resources>
