@@ -1,7 +1,6 @@
 package io.github.ownagebyte.bytewatch.ui.speed
 
 import android.Manifest
-import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -35,6 +34,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ownagebyte.bytewatch.R
+import io.github.ownagebyte.bytewatch.ui.settings.SystemSettings
 import io.github.ownagebyte.bytewatch.speed.SpeedMonitorService
 import io.github.ownagebyte.bytewatch.ui.theme.ByteWatchTheme
 
@@ -60,7 +60,7 @@ fun SpeedMonitorSection(modifier: Modifier = Modifier) {
             SpeedMonitorService.stop(context)
         }
         notificationsBlocked = !enabled
-        offlineChannelOn = offlineChannelOn(context)
+        offlineChannelOn = !SystemSettings.hidesWhileOffline(context)
         onPauseOrDispose { }
     }
 
@@ -90,7 +90,6 @@ fun SpeedMonitorSection(modifier: Modifier = Modifier) {
         offline = offline,
         offlineHidden = !offlineChannelOn,
         notificationsBlocked = notificationsBlocked,
-        showOfflineHint = running && offlineChannelOn && !notificationsBlocked,
         onStart = {
             when {
                 notificationsEnabled(context) -> {
@@ -104,7 +103,6 @@ fun SpeedMonitorSection(modifier: Modifier = Modifier) {
         },
         onStop = { SpeedMonitorService.stop(context) },
         onOpenSettings = { openNotificationSettings(context) },
-        onOpenOfflineSettings = { openOfflineChannelSettings(context) },
         modifier = modifier
     )
 }
@@ -115,11 +113,9 @@ fun SpeedMonitorCard(
     offline: Boolean,
     offlineHidden: Boolean,
     notificationsBlocked: Boolean,
-    showOfflineHint: Boolean,
     onStart: () -> Unit,
     onStop: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenOfflineSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
@@ -161,38 +157,12 @@ fun SpeedMonitorCard(
                     Text(stringResource(R.string.notifications_open_settings))
                 }
             }
-            if (showOfflineHint) {
-                Text(
-                    text = stringResource(R.string.offline_hint_message),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedButton(onClick = onOpenOfflineSettings, border = tealBorder()) {
-                    Text(stringResource(R.string.offline_hint_button))
-                }
-            }
         }
     }
 }
 
 private fun notificationsEnabled(context: Context): Boolean =
     NotificationManagerCompat.from(context).areNotificationsEnabled()
-
-/** False once the user turned off the "Offline status" channel, which hides the notification offline. */
-private fun offlineChannelOn(context: Context): Boolean {
-    val channel = NotificationManagerCompat.from(context)
-        .getNotificationChannel(SpeedMonitorService.OFFLINE_CHANNEL_ID) ?: return true
-    return channel.importance != NotificationManager.IMPORTANCE_NONE
-}
-
-/** Opens the "Offline status" channel's own settings page, where it can be turned off. */
-private fun openOfflineChannelSettings(context: Context) {
-    val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        .putExtra(Settings.EXTRA_CHANNEL_ID, SpeedMonitorService.OFFLINE_CHANNEL_ID)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    context.startActivity(intent)
-}
 
 private fun openNotificationSettings(context: Context) {
     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -210,11 +180,9 @@ private fun SpeedMonitorCardPreview() {
             offline = true,
             offlineHidden = false,
             notificationsBlocked = false,
-            showOfflineHint = true,
             onStart = {},
             onStop = {},
-            onOpenSettings = {},
-            onOpenOfflineSettings = {}
+            onOpenSettings = {}
         )
     }
 }

@@ -28,8 +28,6 @@
     <string name="speed_monitor_stopped">Live speed is off.</string>
     <string name="speed_monitor_offline">You\'re offline. The speed comes back when you reconnect.</string>
     <string name="speed_monitor_offline_hidden">You\'re offline, so the notification is hidden. It comes back when you reconnect.</string>
-    <string name="offline_hint_message">While you\'re offline, the notification shows No internet connection. To hide it completely instead, turn off Offline status notifications.</string>
-    <string name="offline_hint_button">Open notification settings</string>
     <string name="speed_monitor_start">Start</string>
     <string name="speed_monitor_stop">Stop</string>
     <string name="notifications_off_message">ByteWatch needs notifications to show your speed in the status bar. Turn them on in Settings.</string>
@@ -71,4 +69,31 @@
     <string name="usage_unknown_app">Unknown app</string>
     <!-- Data Android counted for the phone but not for any app, e.g. calls over mobile data and network overhead -->
     <string name="usage_other">Other (not linked to an app)</string>
+    <!-- Settings -->
+    <string name="settings_open">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_appearance">Theme</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_teal">Teal</string>
+    <string name="theme_blue">Blue</string>
+    <string name="theme_green">Green</string>
+    <string name="theme_amber">Amber</string>
+    <string name="settings_live_speed">Live speed</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_on">On</string>
+    <string name="settings_notifications_off">Off. Live speed can\'t show.</string>
+    <string name="settings_hide_offline">Hide while offline</string>
+    <string name="settings_hide_offline_on">On. Nothing shows while you\'re offline.</string>
+    <string name="settings_hide_offline_off">Off. Shows No internet connection while you\'re offline. Turn off Offline status to hide it.</string>
+    <string name="settings_data_usage">Data usage</string>
+    <string name="settings_usage_access">Usage access</string>
+    <string name="settings_usage_access_on">Allowed</string>
+    <string name="settings_usage_access_off">Not allowed. Needed to show usage per app.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_source">Source code</string>
+    <string name="settings_source_summary">Open source under GPL-3.0, on GitHub</string>
 </resources>
