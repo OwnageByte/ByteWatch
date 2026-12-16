@@ -10,6 +10,12 @@
 
     <!-- Live speed notification. \u0020 keeps the extra spaces, which Android would otherwise collapse. -->
     <string name="speed_channel_name">Live speed</string>
+    <string name="offline_channel_name">Offline status</string>
+    <string name="offline_channel_description">Shown instead of the live speed while you\'re offline. Turn it off to hide ByteWatch\'s notification while offline.</string>
+    <string name="offline_notification_title">No internet connection</string>
+    <string name="offline_notification_text">Live speed comes back when you reconnect.</string>
+    <!-- Drawn in the status bar icon above the unit while offline, as two dashes over "KB/s". -->
+    <string name="offline_icon_value" translatable="false">--</string>
     <string name="speed_channel_description">Shows your current internet speed in the status bar.</string>
     <string name="speed_notification_title">↓ %1$s\u0020\u0020\u0020↑ %2$s</string>
     <string name="speed_notification_text">Tap to open ByteWatch</string>
@@ -20,6 +26,10 @@
     <string name="speed_monitor_title">Live speed</string>
     <string name="speed_monitor_running">Showing your internet speed in the status bar.</string>
     <string name="speed_monitor_stopped">Live speed is off.</string>
+    <string name="speed_monitor_offline">You\'re offline. The speed comes back when you reconnect.</string>
+    <string name="speed_monitor_offline_hidden">You\'re offline, so the notification is hidden. It comes back when you reconnect.</string>
+    <string name="offline_hint_message">While you\'re offline, the notification shows No internet connection. To hide it completely instead, turn off Offline status notifications.</string>
+    <string name="offline_hint_button">Open notification settings</string>
     <string name="speed_monitor_start">Start</string>
     <string name="speed_monitor_stop">Stop</string>
     <string name="notifications_off_message">ByteWatch needs notifications to show your speed in the status bar. Turn them on in Settings.</string>

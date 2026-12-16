@@ -16,6 +16,8 @@ Open-source Android app that shows live internet speed in your notifications and
 - The notification makes no sound or vibration and is hidden on the lock screen.
 - Speed is checked once a second, and checking pauses while the screen is off to save battery.
 - It starts when you open the app, when the phone restarts and when the app updates. **Stop** in the app turns it off until the next of these.
+- While the phone has no internet, about half a second after it drops, the notification switches to a quiet **No internet connection** notice. Wi-Fi that's connected but can't reach the internet counts as offline. The speed comes back as soon as the internet does, with any battery setting.
+- To hide the notification completely while offline, turn off ByteWatch's **Offline status** notifications. The app shows a button that opens that setting. Apps can't create a notification type that starts switched off, so this is a one-time step.
 
 ### Data usage
 
@@ -39,6 +41,7 @@ ByteWatch reads everything directly from Android. It has no internet permission 
 | `POST_NOTIFICATIONS` | Lets the live speed notification and status bar icon appear. The app asks for it on Android 13 and newer. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Keeps live speed running while you use other apps. |
 | `RECEIVE_BOOT_COMPLETED` | Starts live speed again after the phone restarts. |
+| `ACCESS_NETWORK_STATE` | Checks whether the phone is online, to hide the notification while it isn't. |
 | `PACKAGE_USAGE_STATS` (usage access) | Reads per-app data usage that Android records. You turn it on in Settings > Usage access. |
 | `QUERY_ALL_PACKAGES` | Shows the name and icon of every app that used data, including apps without a launcher icon. |
 

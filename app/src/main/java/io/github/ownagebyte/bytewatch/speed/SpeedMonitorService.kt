@@ -10,6 +10,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.TrafficStats
 import android.os.Build
 import android.os.Handler
@@ -17,6 +20,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -37,6 +41,10 @@ import kotlinx.coroutines.flow.asStateFlow
  * Foreground service that samples the device's total traffic once a second and
  * shows the speed in a silent notification, with the speed drawn as the status bar icon.
  * Sampling pauses while the screen is off to save battery.
+ *
+ * While the phone is offline the notification is swapped for one in the "Offline status" channel.
+ * The service never leaves the foreground, so Android always lets the speed come back on
+ * reconnect; turning that channel off hides the notification completely while offline.
  */
 class SpeedMonitorService : Service() {
 
@@ -48,6 +56,39 @@ class SpeedMonitorService : Service() {
     private var lastSampleTime = 0L
     private var sampling = false
     private var receiverRegistered = false
+    /** True while the notification is shown; false while hidden because the phone is offline. */
+    private var showing = false
+    private lateinit var connectivity: ConnectivityManager
+
+    /**
+     * Whether the phone's default network reaches the internet, as the callback below last
+     * reported it. Asking Android at the moment a network drops can still return the old
+     * network, so the callback's own report is what counts.
+     */
+    private var online = false
+    private var defaultNetwork: Network? = null
+
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+            defaultNetwork = network
+            setOnline(
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            )
+        }
+
+        override fun onLost(network: Network) {
+            // When switching networks, the old one can be reported lost after the new one.
+            if (network != defaultNetwork) return
+            defaultNetwork = null
+            setOnline(false)
+        }
+    }
+
+    /** Hides the speed if the phone is still offline after a short wait. */
+    private val offlineCheck = Runnable {
+        if (showing && !online) hideSpeed()
+    }
     /** What the notification shows now, to skip updates that would change nothing. */
     private var lastShown: Any? = null
 
@@ -74,7 +115,7 @@ class SpeedMonitorService : Service() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> stopSampling()
-                Intent.ACTION_SCREEN_ON -> startSampling()
+                Intent.ACTION_SCREEN_ON -> if (showing) startSampling()
             }
         }
     }
@@ -85,20 +126,27 @@ class SpeedMonitorService : Service() {
         super.onCreate()
         notificationManager = getSystemService(NotificationManager::class.java)
         usageRepository = UsageRepository(this)
+        connectivity = getSystemService(ConnectivityManager::class.java)
+        // The callback reports the current network right away, if there is one.
+        online = Connectivity.isOnline(this)
         createChannel()
+        // Callbacks arrive on the main thread, like everything else in this service.
+        connectivity.registerDefaultNetworkCallback(networkCallback, handler)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        } else {
-            0
-        }
         try {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(0, 0), type)
+            if (online) {
+                foregroundId = SPEED_NOTIFICATION_ID
+                ServiceCompat.startForeground(this, SPEED_NOTIFICATION_ID, buildNotification(0, 0), serviceType)
+            } else {
+                foregroundId = OFFLINE_NOTIFICATION_ID
+                ServiceCompat.startForeground(this, OFFLINE_NOTIFICATION_ID, buildOfflineNotification(), serviceType)
+            }
         } catch (e: Exception) {
             // The system can refuse to start a foreground service from the background
             // (for example when it restarts this service on Android 12+).
+            Log.d(TAG, "Android refused to start live speed", e)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -113,21 +161,88 @@ class SpeedMonitorService : Service() {
             )
             receiverRegistered = true
         }
-        if (getSystemService(PowerManager::class.java).isInteractive) {
-            startSampling()
-        }
         _isRunning.value = true
+        if (online) showSpeed() else hideSpeed()
         return START_STICKY
+    }
+
+    private val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+    } else {
+        0
+    }
+
+    /** Which notification the service is currently shown with. */
+    private var foregroundId = SPEED_NOTIFICATION_ID
+
+    /**
+     * Makes [notification] the service's notification. Speed and offline use different ids:
+     * switching ids makes Android remove the previous one, even when the new one goes to a
+     * channel the user turned off. Updating in place would be dropped and leave the old one.
+     */
+    private fun showAsForeground(id: Int, notification: Notification) {
+        try {
+            ServiceCompat.startForeground(this, id, notification, serviceType)
+            foregroundId = id
+        } catch (e: Exception) {
+            // Not expected while the service is already in the foreground; update in place.
+            Log.d(TAG, "Couldn't switch the notification", e)
+            notificationManager.notify(foregroundId, notification)
+        }
+    }
+
+    /** Shows the speed in the notification and starts measuring. */
+    private fun showSpeed() {
+        Log.d(TAG, "Online, showing the speed")
+        showing = true
+        _isOffline.value = false
+        showAsForeground(SPEED_NOTIFICATION_ID, buildNotification(0, 0))
+        if (getSystemService(PowerManager::class.java).isInteractive) startSampling()
+    }
+
+    /**
+     * Stops measuring while there is no internet and moves the notification to the
+     * "Offline status" channel, which hides it if the user turned that channel off.
+     */
+    private fun hideSpeed() {
+        Log.d(TAG, "Offline, hiding the speed")
+        showing = false
+        _isOffline.value = true
+        stopSampling()
+        showAsForeground(OFFLINE_NOTIFICATION_ID, buildOfflineNotification())
+        lastShown = null
+    }
+
+    private fun setOnline(value: Boolean) {
+        if (value != online) Log.d(TAG, if (value) "Internet connected" else "Internet lost")
+        online = value
+        checkConnection()
+    }
+
+    /**
+     * Shows the speed as soon as the internet is back. Going offline waits half a second
+     * first, so a blip doesn't make it flicker.
+     */
+    private fun checkConnection() {
+        handler.removeCallbacks(offlineCheck)
+        if (online) {
+            if (!showing) showSpeed()
+        } else if (showing) {
+            handler.postDelayed(offlineCheck, OFFLINE_DELAY_MS)
+        }
     }
 
     override fun onDestroy() {
         stopSampling()
+        handler.removeCallbacks(offlineCheck)
+        connectivity.unregisterNetworkCallback(networkCallback)
         if (receiverRegistered) {
             unregisterReceiver(screenReceiver)
             receiverRegistered = false
         }
         usageExecutor.shutdownNow()
         _isRunning.value = false
+        _isOffline.value = false
         super.onDestroy()
     }
 
@@ -187,8 +302,8 @@ class SpeedMonitorService : Service() {
         lastSampleTime = now
 
         val shown = Triple(SpeedFormatter.format(downPerSecond), SpeedFormatter.format(upPerSecond), usageText)
-        if (shown == lastShown) return
-        notificationManager.notify(NOTIFICATION_ID, buildNotification(downPerSecond, upPerSecond))
+        if (shown == lastShown || !showing) return
+        notificationManager.notify(foregroundId, buildNotification(downPerSecond, upPerSecond))
     }
 
     private fun buildNotification(downPerSecond: Long, upPerSecond: Long): Notification {
@@ -219,6 +334,29 @@ class SpeedMonitorService : Service() {
             .build()
     }
 
+    /** Shown instead of the speed while offline, unless the user turned its channel off. */
+    private fun buildOfflineNotification(): Notification {
+        val openApp = PendingIntent.getActivity(
+            this, 0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val icon = SpeedIconRenderer.render(getString(R.string.offline_icon_value), getString(SpeedUnit.KB.label))
+        return NotificationCompat.Builder(this, OFFLINE_CHANNEL_ID)
+            .setSmallIcon(IconCompat.createWithBitmap(icon))
+            .setContentTitle(getString(R.string.offline_notification_title))
+            .setContentText(getString(R.string.offline_notification_text))
+            .setContentIntent(openApp)
+            .setOngoing(true)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+    }
+
     private fun createChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
@@ -235,28 +373,43 @@ class SpeedMonitorService : Service() {
             lockscreenVisibility = Notification.VISIBILITY_SECRET
         }
         notificationManager.createNotificationChannel(channel)
-        // A channel's importance can't change after it's created, so the old
-        // low-importance channel was replaced by a new one.
-        notificationManager.deleteNotificationChannel(OLD_CHANNEL_ID)
+        // Apps can't create a channel that starts switched off, so the user turns this one
+        // off to hide the notification completely while offline.
+        val offlineChannel = NotificationChannel(
+            OFFLINE_CHANNEL_ID,
+            getString(R.string.offline_channel_name),
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = getString(R.string.offline_channel_description)
+            setShowBadge(false)
+            lockscreenVisibility = Notification.VISIBILITY_SECRET
+        }
+        notificationManager.createNotificationChannel(offlineChannel)
+        OLD_CHANNEL_IDS.forEach(notificationManager::deleteNotificationChannel)
     }
 
 
     companion object {
+        private const val TAG = "ByteWatch"
         private const val CHANNEL_ID = "live_speed_status"
-        private const val OLD_CHANNEL_ID = "live_speed"
-        private const val NOTIFICATION_ID = 1
+        // Channels earlier builds created and that are no longer used.
+        private val OLD_CHANNEL_IDS = listOf("live_speed", "background_service")
+        const val OFFLINE_CHANNEL_ID = "offline_status"
+        private const val SPEED_NOTIFICATION_ID = 1
+        private const val OFFLINE_NOTIFICATION_ID = 2
         private const val SAMPLE_INTERVAL_MS = 1000L
         private const val USAGE_REFRESH_INTERVAL_MS = 60_000L
+        private const val OFFLINE_DELAY_MS = 500L
 
         private val _isRunning = MutableStateFlow(false)
         val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
+        private val _isOffline = MutableStateFlow(false)
+        /** True while live speed is on but its notification is hidden because the phone is offline. */
+        val isOffline: StateFlow<Boolean> = _isOffline.asStateFlow()
+
         /** Starts live speed because the user tapped Start. */
-        fun start(context: Context) {
-            ContextCompat.startForegroundService(
-                context, Intent(context, SpeedMonitorService::class.java)
-            )
-        }
+        fun start(context: Context) = launch(context)
 
         /**
          * Starts live speed on its own (app open, reboot, app update), even if the user
@@ -265,10 +418,12 @@ class SpeedMonitorService : Service() {
          */
         fun startAutomatically(context: Context): Boolean {
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
-            ContextCompat.startForegroundService(
-                context, Intent(context, SpeedMonitorService::class.java)
-            )
+            launch(context)
             return true
+        }
+
+        private fun launch(context: Context) {
+            ContextCompat.startForegroundService(context, Intent(context, SpeedMonitorService::class.java))
         }
 
         /** Stops live speed until the app is opened again, the phone restarts or the app updates. */

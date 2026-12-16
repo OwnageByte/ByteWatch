@@ -1,6 +1,7 @@
 package io.github.ownagebyte.bytewatch.ui.speed
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -42,7 +43,9 @@ import io.github.ownagebyte.bytewatch.ui.theme.ByteWatchTheme
 fun SpeedMonitorSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val running by SpeedMonitorService.isRunning.collectAsStateWithLifecycle()
+    val offline by SpeedMonitorService.isOffline.collectAsStateWithLifecycle()
     var notificationsBlocked by rememberSaveable { mutableStateOf(false) }
+    var offlineChannelOn by rememberSaveable { mutableStateOf(true) }
 
     // The user can allow or block notifications in Settings while ByteWatch is in the
     // background, so check again every time the screen comes back. If they were just
@@ -57,6 +60,7 @@ fun SpeedMonitorSection(modifier: Modifier = Modifier) {
             SpeedMonitorService.stop(context)
         }
         notificationsBlocked = !enabled
+        offlineChannelOn = offlineChannelOn(context)
         onPauseOrDispose { }
     }
 
@@ -83,7 +87,10 @@ fun SpeedMonitorSection(modifier: Modifier = Modifier) {
 
     SpeedMonitorCard(
         running = running,
+        offline = offline,
+        offlineHidden = !offlineChannelOn,
         notificationsBlocked = notificationsBlocked,
+        showOfflineHint = running && offlineChannelOn && !notificationsBlocked,
         onStart = {
             when {
                 notificationsEnabled(context) -> {
@@ -97,6 +104,7 @@ fun SpeedMonitorSection(modifier: Modifier = Modifier) {
         },
         onStop = { SpeedMonitorService.stop(context) },
         onOpenSettings = { openNotificationSettings(context) },
+        onOpenOfflineSettings = { openOfflineChannelSettings(context) },
         modifier = modifier
     )
 }
@@ -104,10 +112,14 @@ fun SpeedMonitorSection(modifier: Modifier = Modifier) {
 @Composable
 fun SpeedMonitorCard(
     running: Boolean,
+    offline: Boolean,
+    offlineHidden: Boolean,
     notificationsBlocked: Boolean,
+    showOfflineHint: Boolean,
     onStart: () -> Unit,
     onStop: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenOfflineSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
@@ -123,8 +135,12 @@ fun SpeedMonitorCard(
                     )
                     Text(
                         text = stringResource(
-                            if (running) R.string.speed_monitor_running
-                            else R.string.speed_monitor_stopped
+                            when {
+                                !running -> R.string.speed_monitor_stopped
+                                offline && offlineHidden -> R.string.speed_monitor_offline_hidden
+                                offline -> R.string.speed_monitor_offline
+                                else -> R.string.speed_monitor_running
+                            }
                         ),
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -145,12 +161,38 @@ fun SpeedMonitorCard(
                     Text(stringResource(R.string.notifications_open_settings))
                 }
             }
+            if (showOfflineHint) {
+                Text(
+                    text = stringResource(R.string.offline_hint_message),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(onClick = onOpenOfflineSettings, border = tealBorder()) {
+                    Text(stringResource(R.string.offline_hint_button))
+                }
+            }
         }
     }
 }
 
 private fun notificationsEnabled(context: Context): Boolean =
     NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+/** False once the user turned off the "Offline status" channel, which hides the notification offline. */
+private fun offlineChannelOn(context: Context): Boolean {
+    val channel = NotificationManagerCompat.from(context)
+        .getNotificationChannel(SpeedMonitorService.OFFLINE_CHANNEL_ID) ?: return true
+    return channel.importance != NotificationManager.IMPORTANCE_NONE
+}
+
+/** Opens the "Offline status" channel's own settings page, where it can be turned off. */
+private fun openOfflineChannelSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        .putExtra(Settings.EXTRA_CHANNEL_ID, SpeedMonitorService.OFFLINE_CHANNEL_ID)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(intent)
+}
 
 private fun openNotificationSettings(context: Context) {
     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -164,11 +206,15 @@ private fun openNotificationSettings(context: Context) {
 private fun SpeedMonitorCardPreview() {
     ByteWatchTheme {
         SpeedMonitorCard(
-            running = false,
-            notificationsBlocked = true,
+            running = true,
+            offline = true,
+            offlineHidden = false,
+            notificationsBlocked = false,
+            showOfflineHint = true,
             onStart = {},
             onStop = {},
-            onOpenSettings = {}
+            onOpenSettings = {},
+            onOpenOfflineSettings = {}
         )
     }
 }
