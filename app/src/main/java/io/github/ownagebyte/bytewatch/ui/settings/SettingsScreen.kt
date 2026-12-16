@@ -113,19 +113,16 @@ private fun SettingsContent(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
+    // Only the settings scroll; the back button and title stay in place.
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                start = 16.dp,
-                end = 16.dp,
-                top = contentPadding.calculateTopPadding() + 8.dp,
-                bottom = contentPadding.calculateBottomPadding() + 16.dp
-            ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(top = contentPadding.calculateTopPadding() + 8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        ) {
             IconButton(onClick = onBack) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_back),
@@ -138,61 +135,74 @@ private fun SettingsContent(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SettingsGroupTitle(R.string.settings_appearance)
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                DarkMode.entries.forEachIndexed { index, mode ->
-                    SegmentedButton(
-                        selected = mode == darkMode,
-                        onClick = { onSelectDarkMode(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index, DarkMode.entries.size),
-                        label = { Text(stringResource(mode.label)) }
-                    )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 4.dp,
+                    bottom = contentPadding.calculateBottomPadding() + 16.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SettingsGroupTitle(R.string.settings_appearance)
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    DarkMode.entries.forEachIndexed { index, mode ->
+                        SegmentedButton(
+                            selected = mode == darkMode,
+                            onClick = { onSelectDarkMode(mode) },
+                            shape = SegmentedButtonDefaults.itemShape(index, DarkMode.entries.size),
+                            label = { Text(stringResource(mode.label)) }
+                        )
+                    }
                 }
-            }
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.selectableGroup()) {
-                    AppTheme.entries.forEach { option ->
-                        ThemeRow(option, selected = option == theme, onSelect = { onSelectTheme(option) })
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.selectableGroup()) {
+                        AppTheme.entries.forEach { option ->
+                            ThemeRow(option, selected = option == theme, onSelect = { onSelectTheme(option) })
+                        }
                     }
                 }
             }
-        }
 
-        SettingsGroup(R.string.settings_live_speed) {
-            SettingRow(
-                title = R.string.settings_notifications,
-                summary = if (state.notificationsOn) R.string.settings_on else R.string.settings_notifications_off,
-                onClick = onOpenNotifications
-            )
-            HorizontalDivider()
-            SettingRow(
-                title = R.string.settings_hide_offline,
-                summary = if (state.hidesWhileOffline) R.string.settings_hide_offline_on else R.string.settings_hide_offline_off,
-                onClick = onOpenOffline
-            )
-        }
+            SettingsGroup(R.string.settings_live_speed) {
+                SettingRow(
+                    title = R.string.settings_notifications,
+                    summary = if (state.notificationsOn) R.string.settings_on else R.string.settings_notifications_off,
+                    onClick = onOpenNotifications
+                )
+                HorizontalDivider()
+                SettingRow(
+                    title = R.string.settings_hide_offline,
+                    summary = if (state.hidesWhileOffline) R.string.settings_hide_offline_on else R.string.settings_hide_offline_off,
+                    onClick = onOpenOffline
+                )
+            }
 
-        SettingsGroup(R.string.settings_data_usage) {
-            SettingRow(
-                title = R.string.settings_usage_access,
-                summary = if (state.usageAccess) R.string.settings_usage_access_on else R.string.settings_usage_access_off,
-                onClick = onOpenUsageAccess
-            )
-        }
+            SettingsGroup(R.string.settings_data_usage) {
+                SettingRow(
+                    title = R.string.settings_usage_access,
+                    summary = if (state.usageAccess) R.string.settings_usage_access_on else R.string.settings_usage_access_off,
+                    onClick = onOpenUsageAccess
+                )
+            }
 
-        SettingsGroup(R.string.settings_about) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_version)) },
-                supportingContent = { Text(version) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
-            )
-            HorizontalDivider()
-            SettingRow(
-                title = R.string.settings_source,
-                summary = R.string.settings_source_summary,
-                onClick = onOpenSource
-            )
+            SettingsGroup(R.string.settings_about) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_version)) },
+                    supportingContent = { Text(version) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+                )
+                HorizontalDivider()
+                SettingRow(
+                    title = R.string.settings_source,
+                    summary = R.string.settings_source_summary,
+                    onClick = onOpenSource
+                )
+            }
         }
     }
 }
