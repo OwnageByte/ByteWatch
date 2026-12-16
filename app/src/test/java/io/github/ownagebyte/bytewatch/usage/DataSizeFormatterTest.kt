@@ -17,7 +17,7 @@ class DataSizeFormatterTest {
     }
 
     @Test
-    fun largerUnitsAlwaysHaveOneDecimal() {
+    fun kilobytesAndMegabytesHaveOneDecimal() {
         assertEquals("1.0 KB", format(1000))
         assertEquals("1.5 KB", format(1536))
         assertEquals("12.3 MB", format((12.3 * 1024 * 1024).toLong()))
@@ -26,8 +26,15 @@ class DataSizeFormatterTest {
     }
 
     @Test
+    fun gigabytesAndTerabytesHaveTwoDecimals() {
+        assertEquals("3.07 GB", format((3.07 * 1024 * 1024 * 1024).toLong()))
+        assertEquals("31.10 GB", format((31.1 * 1024 * 1024 * 1024).toLong()))
+        assertEquals("2.00 TB", format(2L * 1024 * 1024 * 1024 * 1024))
+    }
+
+    @Test
     fun switchesUnitBeforeFourDigits() {
-        assertEquals("1.0 GB", format(1000L * 1024 * 1024))
-        assertEquals("2.0 TB", format(2L * 1024 * 1024 * 1024 * 1024))
+        assertEquals("1.0 MB", format(1000L * 1024))
+        assertEquals("0.98 GB", format(1000L * 1024 * 1024))
     }
 }

@@ -6,13 +6,16 @@ import io.github.ownagebyte.bytewatch.R
 import java.util.Locale
 import kotlin.math.roundToLong
 
-/** Data size units. Their labels live in strings.xml so they can be translated. */
-enum class DataUnit(@param:StringRes val label: Int) {
-    B(R.string.data_unit_b),
-    KB(R.string.data_unit_kb),
-    MB(R.string.data_unit_mb),
-    GB(R.string.data_unit_gb),
-    TB(R.string.data_unit_tb),
+/**
+ * Data size units and how many decimals each is shown with. Labels live in strings.xml
+ * so they can be translated.
+ */
+enum class DataUnit(@param:StringRes val label: Int, val decimals: Int) {
+    B(R.string.data_unit_b, 0),
+    KB(R.string.data_unit_kb, 1),
+    MB(R.string.data_unit_mb, 1),
+    GB(R.string.data_unit_gb, 2),
+    TB(R.string.data_unit_tb, 2),
 }
 
 /** An amount of data split into a short number and its unit, e.g. "1.2" and [DataUnit.GB]. */
@@ -26,7 +29,8 @@ object DataSizeFormatter {
 
     /**
      * Formats [bytes] with 1024-based units, matching the live speed units.
-     * Bytes are whole numbers; larger units always get one decimal, e.g. "461.5 MB".
+     * Bytes are whole numbers, KB and MB get one decimal and GB and TB two,
+     * e.g. "461.5 MB" and "3.07 GB".
      */
     fun format(bytes: Long, locale: Locale = Locale.getDefault()): FormattedSize {
         var value = bytes.coerceAtLeast(0).toDouble()
@@ -35,11 +39,12 @@ object DataSizeFormatter {
             value /= 1024
             unitIndex++
         }
-        val text = if (unitIndex > 0) {
-            String.format(locale, "%.1f", value)
+        val unit = units[unitIndex]
+        val text = if (unit.decimals > 0) {
+            String.format(locale, "%.${unit.decimals}f", value)
         } else {
             value.roundToLong().toString()
         }
-        return FormattedSize(text, units[unitIndex])
+        return FormattedSize(text, unit)
     }
 }

@@ -1,5 +1,14 @@
 package io.github.ownagebyte.bytewatch.ui.usage
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import io.github.ownagebyte.bytewatch.usage.UsageSort
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
@@ -11,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,6 +57,8 @@ fun UsageSection(
     onSelectType: (PeriodType) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    sort: UsageSort,
+    onSortChange: (UsageSort) -> Unit,
     modifier: Modifier = Modifier,
     listBottomPadding: Dp = 0.dp,
 ) {
@@ -78,16 +90,21 @@ fun UsageSection(
             UsageUiState.Error -> Text(stringResource(R.string.usage_error))
             UsageUiState.NoAccess -> Unit
             is UsageUiState.Loaded -> {
-                UsageTotalsCard(state.summary)
-                if (state.summary.apps.isEmpty()) {
+                UsageTotalsCard(state.summary, sort, onSortChange)
+                val apps = remember(state.summary, sort) { sort.sort(state.summary.apps) }
+                val listState = rememberLazyListState()
+                // Show the biggest app again after picking a different order.
+                LaunchedEffect(sort) { listState.scrollToItem(0) }
+                if (apps.isEmpty()) {
                     Text(stringResource(R.string.usage_empty))
                 } else {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         contentPadding = PaddingValues(bottom = listBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(state.summary.apps, key = { it.key }) { AppUsageRow(it) }
+                        items(apps, key = { it.key }) { AppUsageRow(it, sort) }
                     }
                 }
             }
@@ -119,31 +136,80 @@ fun UsageAccessOnboarding(onGrantAccess: () -> Unit, modifier: Modifier = Modifi
     }
 }
 
+/**
+ * Total, Wi-Fi and Mobile for the period. Each one is tappable and orders the app list
+ * by that amount; the chosen one is highlighted.
+ */
 @Composable
-fun UsageTotalsCard(summary: UsageSummary, modifier: Modifier = Modifier) {
+fun UsageTotalsCard(
+    summary: UsageSummary,
+    sort: UsageSort,
+    onSortChange: (UsageSort) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Card(modifier = modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(16.dp)) {
-            UsageTotal(R.string.usage_total, summary.totalBytes, Modifier.weight(1f))
-            UsageTotal(R.string.usage_wifi, summary.wifiBytes, Modifier.weight(1f))
-            UsageTotal(R.string.usage_mobile, summary.mobileBytes, Modifier.weight(1f))
+        Row(
+            modifier = Modifier
+                .padding(6.dp)
+                .selectableGroup()
+        ) {
+            totals.forEach { (option, label) ->
+                UsageTotal(
+                    label = label,
+                    bytes = option.bytesOf(summary),
+                    selected = sort == option,
+                    onClick = { onSortChange(option) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
 
+private val totals = listOf(
+    UsageSort.TOTAL to R.string.usage_total,
+    UsageSort.WIFI to R.string.usage_wifi,
+    UsageSort.MOBILE to R.string.usage_mobile,
+)
+
+private fun UsageSort.bytesOf(summary: UsageSummary): Long = when (this) {
+    UsageSort.TOTAL -> summary.totalBytes
+    UsageSort.WIFI -> summary.wifiBytes
+    UsageSort.MOBILE -> summary.mobileBytes
+}
+
 @Composable
-private fun UsageTotal(label: Int, bytes: Long, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
+private fun UsageTotal(
+    label: Int,
+    bytes: Long,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (selected) colors.secondaryContainer else Color.Transparent)
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .padding(horizontal = 10.dp, vertical = 10.dp)
+    ) {
         Text(
             text = stringResource(label),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
         )
-        Text(text = formatBytes(bytes), style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = formatBytes(bytes),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (selected) colors.onSecondaryContainer else colors.onSurface,
+            maxLines = 1
+        )
     }
 }
 
 @Composable
-fun AppUsageRow(app: AppUsage, modifier: Modifier = Modifier) {
+fun AppUsageRow(app: AppUsage, sort: UsageSort, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -169,7 +235,8 @@ fun AppUsageRow(app: AppUsage, modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Text(text = formatBytes(app.totalBytes), style = MaterialTheme.typography.titleSmall)
+        // The amount the list is ordered by, so the order is easy to follow.
+        Text(text = formatBytes(sort.bytesOf(app)), style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -189,6 +256,6 @@ private fun UsageAccessOnboardingPreview() {
 @Composable
 private fun AppUsageRowPreview() {
     ByteWatchTheme {
-        AppUsageRow(AppUsage("pkg:example", "Example app", null, 350_000_000, 42_000_000))
+        AppUsageRow(AppUsage("pkg:example", "Example app", null, 350_000_000, 42_000_000), UsageSort.TOTAL)
     }
 }

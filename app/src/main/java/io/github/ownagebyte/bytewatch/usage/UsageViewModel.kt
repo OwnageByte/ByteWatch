@@ -34,7 +34,15 @@ class UsageViewModel(application: Application) : AndroidViewModel(application) {
     /** The oldest day Android still has data for, or null until known. */
     val earliestDataDate: StateFlow<LocalDate?> = _earliestDataDate.asStateFlow()
 
+    private val _sort = MutableStateFlow(UsageSort.TOTAL)
+    /** What the app list is ordered by. Total until the user picks Wi-Fi or Mobile. */
+    val sort: StateFlow<UsageSort> = _sort.asStateFlow()
+
     private var loadJob: Job? = null
+
+    fun selectSort(sort: UsageSort) {
+        _sort.value = sort
+    }
 
     /** Re-reads usage for the current period. Called whenever the screen comes back into view. */
     fun refresh() {

@@ -50,6 +50,7 @@ fun MainScreen(
     val usageState by usageViewModel.state.collectAsStateWithLifecycle()
     val period by usageViewModel.period.collectAsStateWithLifecycle()
     val earliestDataDate by usageViewModel.earliestDataDate.collectAsStateWithLifecycle()
+    val usageSort by usageViewModel.sort.collectAsStateWithLifecycle()
 
     // Re-read usage each time the screen is shown, e.g. after granting usage access in Settings.
     LifecycleResumeEffect(Unit) {
@@ -81,6 +82,8 @@ fun MainScreen(
             onSelectType = usageViewModel::selectType,
             onPrevious = usageViewModel::showPrevious,
             onNext = usageViewModel::showNext,
+            sort = usageSort,
+            onSortChange = usageViewModel::selectSort,
             modifier = Modifier.weight(1f),
             listBottomPadding = contentPadding.calculateBottomPadding() + 16.dp
         )

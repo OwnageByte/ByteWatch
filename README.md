@@ -11,7 +11,7 @@ Open-source Android app that shows live internet speed in your notifications and
 ### Live speed
 
 - The status bar icon shows the combined download and upload speed. The notification shows each one separately, for example `↓ 1.2 MB/s   ↑ 340 KB/s`.
-- With usage access, the notification also shows today's mobile and Wi-Fi data, for example `Mobile: 461.5 MB   Wi-Fi: 3.1 GB`, refreshed every minute.
+- With usage access, the notification also shows today's mobile and Wi-Fi data, for example `Mobile: 461.5 MB   Wi-Fi: 3.07 GB`, refreshed every minute.
 - Speeds are shown in KB/s, MB/s and GB/s.
 - The notification makes no sound or vibration and is hidden on the lock screen.
 - Speed is checked once a second, and checking pauses while the screen is off to save battery.
@@ -21,6 +21,7 @@ Open-source Android app that shows live internet speed in your notifications and
 
 - Shows how much data each app used in a day, month or year, biggest first, with Wi-Fi and mobile data shown separately.
 - Starts at today. Use **Day**, **Month** and **Year** to switch, and the arrows to go back or forward.
+- Tap **Total**, **Wi-Fi** or **Mobile** in the totals to order the apps by that amount.
 - When a period goes back further than Android's history, the app says from which date data is available.
 - The numbers come from the records Android already keeps; ByteWatch stores nothing itself.
 - Needs **usage access**. The app explains why and opens the right settings page.
