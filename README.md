@@ -1,6 +1,12 @@
-# ByteWatch
+<p align="center">
+  <img src="docs/icon.svg" width="96" height="96" alt="ByteWatch icon: download and upload arrows on teal">
+</p>
 
-Open-source Android app that shows live internet speed in your notifications and tracks data usage per app by day, month and year. No ads, no trackers.
+<h1 align="center">ByteWatch</h1>
+
+<p align="center">
+  Open-source Android app that shows live internet speed in your notifications and tracks data usage per app by day, month and year. No ads, no trackers.
+</p>
 
 ## Features
 
