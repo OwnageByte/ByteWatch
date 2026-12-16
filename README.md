@@ -1,2 +1,68 @@
 # ByteWatch
+
 Open-source Android app that shows live internet speed in your notifications and tracks data usage per app by day, month and year. No ads, no trackers.
+
+## Features
+
+- [x] Live internet speed in the status bar and a silent notification
+- [x] Per-app data usage for today
+- [x] Wi-Fi and mobile data shown separately
+- [ ] Filter usage by day, month and year
+
+### Live speed
+
+- The status bar icon shows the combined download and upload speed. The notification shows each one separately, for example `↓ 1.2 MB/s   ↑ 340 KB/s`.
+- Speeds are shown in KB/s, MB/s and GB/s.
+- The notification makes no sound or vibration and is hidden on the lock screen.
+- Speed is checked once a second, and checking pauses while the screen is off to save battery.
+- It starts when you open the app, when the phone restarts and when the app updates. **Stop** turns it off until the next of these.
+
+### Data usage
+
+- Shows how much data each app used today, biggest first, with Wi-Fi and mobile data shown separately.
+- The numbers come from the records Android already keeps; ByteWatch stores nothing itself.
+- Needs **usage access**. The app explains why and opens the right settings page.
+- The operating system, removed apps and hotspot/tethering are each shown as one entry.
+- Totals match the phone's Settings. Data that Android counts for the phone but not for any app (for example calls over mobile data and network overhead) is shown as **Other**.
+
+## Privacy
+
+ByteWatch reads everything directly from Android. It has no internet permission of its own, so nothing leaves your phone. It has no accounts, analytics, ads or Google Play Services.
+
+## Permissions
+
+| Permission | Why it's needed |
+|---|---|
+| `POST_NOTIFICATIONS` | Lets the live speed notification and status bar icon appear. The app asks for it on Android 13 and newer. |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Keeps live speed running while you use other apps. |
+| `RECEIVE_BOOT_COMPLETED` | Starts live speed again after the phone restarts. |
+| `PACKAGE_USAGE_STATS` (usage access) | Reads per-app data usage that Android records. You turn it on in Settings > Usage access. |
+| `QUERY_ALL_PACKAGES` | Shows the name and icon of every app that used data, including apps without a launcher icon. |
+
+## Requirements
+
+Android 8.0 (API 26) or newer.
+
+## Known limitations
+
+- On Android 8 and 9, mobile data usage may not be shown yet. Android 10 and newer are fully supported.
+- How far back usage history goes depends on the phone, because Android decides how long to keep it.
+
+## Building
+
+1. Clone the repository.
+2. Open it in the latest stable Android Studio, or build from the command line:
+
+   ```
+   ./gradlew assembleDebug
+   ```
+
+3. Run the unit tests with `./gradlew testDebugUnitTest`.
+
+## Contributing
+
+Issues and pull requests are welcome. Put all user-visible text in `app/src/main/res/values/strings.xml` so the app can be translated.
+
+## License
+
+[GNU General Public License v3.0](LICENSE)

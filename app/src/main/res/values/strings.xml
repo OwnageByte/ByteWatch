@@ -23,4 +23,32 @@
     <string name="speed_monitor_stop">Stop</string>
     <string name="notifications_off_message">ByteWatch needs notifications to show your speed in the status bar. Turn them on in Settings.</string>
     <string name="notifications_open_settings">Open settings</string>
+    <!-- Data size units and format -->
+    <string name="data_unit_b">B</string>
+    <string name="data_unit_kb">KB</string>
+    <string name="data_unit_mb">MB</string>
+    <string name="data_unit_gb">GB</string>
+    <string name="data_unit_tb">TB</string>
+    <!-- %1$s is the number, %2$s the unit, e.g. "1.2 GB" -->
+    <string name="data_value_with_unit">%1$s %2$s</string>
+
+    <!-- Data usage -->
+    <string name="usage_today_title">Today</string>
+    <string name="usage_access_title">See which apps use your data</string>
+    <string name="usage_access_body">Android already records how much data each app uses. ByteWatch needs usage access to read it. Your data stays on your phone.</string>
+    <string name="usage_access_steps">Tap Grant access, choose ByteWatch and turn on usage access.</string>
+    <string name="usage_access_grant">Grant access</string>
+    <string name="usage_total">Total</string>
+    <string name="usage_wifi">Wi-Fi</string>
+    <string name="usage_mobile">Mobile</string>
+    <!-- %1$s is Wi-Fi data, %2$s is mobile data, e.g. "Wi-Fi 120 MB · Mobile 8.5 MB" -->
+    <string name="usage_breakdown">Wi-Fi %1$s · Mobile %2$s</string>
+    <string name="usage_empty">No data used yet today.</string>
+    <string name="usage_error">Couldn\'t read data usage. Try again later.</string>
+    <string name="usage_android_system">Android system</string>
+    <string name="usage_removed_apps">Removed apps</string>
+    <string name="usage_tethering">Hotspot and tethering</string>
+    <string name="usage_unknown_app">Unknown app</string>
+    <!-- Data Android counted for the phone but not for any app, e.g. calls over mobile data and network overhead -->
+    <string name="usage_other">Other (not linked to an app)</string>
 </resources>
