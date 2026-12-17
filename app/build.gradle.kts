@@ -39,6 +39,12 @@ android {
     buildFeatures {
         compose = true
     }
+    // Don't embed the encrypted dependency list that only Google can read; F-Droid asks for
+    // this, and the libraries are already listed openly in gradle/libs.versions.toml.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 }
 
 dependencies {
