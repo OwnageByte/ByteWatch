@@ -19,6 +19,7 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("io.github.ownagebyte.bytewatch", appContext.packageName)
+        // Debug builds add ".debug" to the app ID.
+        assertEquals("io.github.ownagebyte.bytewatch.debug", appContext.packageName)
     }
 }

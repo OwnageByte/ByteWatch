@@ -81,6 +81,8 @@ Android 8.0 (API 26) or newer.
 
 3. Run the unit tests with `./gradlew testDebugUnitTest`.
 
+Debug builds have their own app ID, `io.github.ownagebyte.bytewatch.debug`, and show as **ByteWatch Debug**, so they can be installed next to a release build.
+
 ## Contributing
 
 Issues and pull requests are welcome. Put all user-visible text in `app/src/main/res/values/strings.xml` so the app can be translated.

@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">ByteWatch</string>
+    <!-- Name in the launcher and on notifications; debug builds add "Debug" to it. -->
+    <string name="app_label">ByteWatch</string>
 
     <!-- Speed units and format -->
     <string name="speed_unit_kb">KB/s</string>

@@ -20,6 +20,11 @@ android {
     }
 
     buildTypes {
+        // A separate app ID lets a debug build be installed next to the release build.
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             optimization {
                 enable = true
