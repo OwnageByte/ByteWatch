@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -21,6 +22,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -28,6 +30,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
 import io.github.ownagebyte.bytewatch.MainActivity
 import io.github.ownagebyte.bytewatch.R
+import io.github.ownagebyte.bytewatch.ui.theme.ThemePreference
 import io.github.ownagebyte.bytewatch.usage.DataSizeFormatter
 import io.github.ownagebyte.bytewatch.usage.DeviceTotals
 import io.github.ownagebyte.bytewatch.usage.UsageAccess
@@ -90,7 +93,9 @@ class SpeedMonitorService : Service() {
         if (showing && !online) hideSpeed()
     }
     /** What the notification shows now, to skip updates that would change nothing. */
-    private var lastShown: Any? = null
+    private var lastShown: Shown? = null
+
+    private data class Shown(val down: FormattedSpeed, val up: FormattedSpeed, val usage: String?, val color: Int)
 
     /** Today's "Mobile … Wi-Fi …" line, or null without usage access. */
     private var usageText: String? = null
@@ -126,6 +131,8 @@ class SpeedMonitorService : Service() {
         super.onCreate()
         notificationManager = getSystemService(NotificationManager::class.java)
         usageRepository = UsageRepository(this)
+        // After a restart the service can run without the app ever being opened.
+        ThemePreference.load(this)
         connectivity = getSystemService(ConnectivityManager::class.java)
         // The callback reports the current network right away, if there is one.
         online = Connectivity.isOnline(this)
@@ -305,7 +312,9 @@ class SpeedMonitorService : Service() {
         lastTxBytes = tx
         lastSampleTime = now
 
-        val shown = Triple(SpeedFormatter.format(downPerSecond), SpeedFormatter.format(upPerSecond), usageText)
+        val shown = Shown(
+            SpeedFormatter.format(downPerSecond), SpeedFormatter.format(upPerSecond), usageText, notificationColor()
+        )
         if (shown == lastShown || !showing) return
         notificationManager.notify(foregroundId, buildNotification(downPerSecond, upPerSecond))
     }
@@ -313,7 +322,8 @@ class SpeedMonitorService : Service() {
     private fun buildNotification(downPerSecond: Long, upPerSecond: Long): Notification {
         val down = SpeedFormatter.format(downPerSecond)
         val up = SpeedFormatter.format(upPerSecond)
-        lastShown = Triple(down, up, usageText)
+        val color = notificationColor()
+        lastShown = Shown(down, up, usageText, color)
         val total = SpeedFormatter.format(downPerSecond + upPerSecond)
 
         val openApp = PendingIntent.getActivity(
@@ -326,6 +336,9 @@ class SpeedMonitorService : Service() {
             .setSmallIcon(IconCompat.createWithBitmap(SpeedIconRenderer.render(total.value, total.unitLabel(this))))
             .setContentTitle(getString(R.string.speed_notification_title, down.label(this), up.label(this)))
             .setContentText(usageText ?: getString(R.string.speed_notification_text))
+            // Android keeps a running service's colored notification above the normal ones.
+            .setColorized(true)
+            .setColor(color)
             .setContentIntent(openApp)
             .setOngoing(true)
             .setSilent(true)
@@ -336,6 +349,14 @@ class SpeedMonitorService : Service() {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
+    }
+
+    /** The chosen theme's muted color; light or dark like the phone's notification panel. */
+    private fun notificationColor(): Int {
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val palette = ThemePreference.theme.value.palette
+        val scheme = if (night == Configuration.UI_MODE_NIGHT_YES) palette.dark else palette.light
+        return scheme.primaryContainer.toArgb()
     }
 
     /** Shown instead of the speed while offline, unless the user turned its channel off. */

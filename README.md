@@ -19,6 +19,7 @@
 
 - The status bar icon shows the combined download and upload speed. The notification shows each one separately, for example `↓ 1.2 MB/s   ↑ 340 KB/s`.
 - With usage access, the notification also shows today's mobile and Wi-Fi data, for example `Mobile: 461.5 MB   Wi-Fi: 3.07 GB`, refreshed every minute.
+- The notification is filled with a muted version of the chosen theme color, light or dark to match the phone. Android keeps colored notifications like this one above the normal ones.
 - Speeds are shown in KB/s, MB/s and GB/s.
 - The notification makes no sound or vibration and is hidden on the lock screen.
 - Speed is checked once a second, and checking pauses while the screen is off to save battery.
