@@ -33,17 +33,22 @@ object UsageAccess {
         }
     }
 
-    /** Opens the Usage access settings, on ByteWatch's own page where the phone supports it. */
+    /**
+     * Opens the Usage access settings, on ByteWatch's own page where that page is reliable.
+     *
+     * On Android 17 the page for a single app can show the wrong state, and its switch may not
+     * turn access on or off. The full list, where the user picks ByteWatch, works correctly.
+     */
     fun openSettings(context: Context) {
-        val appPage = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-            .setData(Uri.fromParts("package", context.packageName, null))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val list = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+            context.startActivity(list)
+            return
+        }
         try {
-            context.startActivity(appPage)
+            context.startActivity(Intent(list).setData(Uri.fromParts("package", context.packageName, null)))
         } catch (e: ActivityNotFoundException) {
-            context.startActivity(
-                Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+            context.startActivity(list)
         }
     }
 }
