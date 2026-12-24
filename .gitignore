@@ -27,9 +27,14 @@ render.experimental.xml
 # Keystore files
 *.jks
 *.keystore
+*.p12
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json
 
 # Android Profiling
 *.hprof
+
+# fastlane writes these when it runs
+fastlane/README.md
+fastlane/report.xml

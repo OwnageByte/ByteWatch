@@ -1,0 +1,33 @@
+ByteWatch shows how fast your internet is right now, and which apps use your data.
+
+<b>Live speed</b>
+
+• See the current speed in the status bar, and download and upload separately in the notification
+• See today's mobile and Wi-Fi usage in the same notification
+• No sound or vibration, and hidden on the lock screen
+• Starts by itself when the phone restarts
+• Pauses while the screen is off, to save battery
+
+<b>Data usage</b>
+
+• See how much data each app used by day, month or year
+• Wi-Fi and mobile data shown separately
+• Sort the apps by total, Wi-Fi or mobile
+
+<b>Themes</b>
+
+• Four colors: Teal, Blue, Green and Amber
+• Light, dark, or the same as your phone
+
+<b>Private by design</b>
+
+ByteWatch has no internet permission, so it can't send your data anywhere. It has no ads, trackers or accounts. The usage numbers come from the records Android already keeps on your phone.
+
+<b>Permissions you turn on</b>
+
+• Notifications, to show the live speed
+• Usage access, to show how much data each app used
+
+How far back the history goes depends on your phone. On Android 8 and 9, mobile data usage may not be shown yet.
+
+ByteWatch is free and open source under GPL-3.0.

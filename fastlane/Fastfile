@@ -1,0 +1,17 @@
+default_platform(:android)
+
+platform :android do
+  desc "Upload an app bundle and its release notes to Google Play's internal testing, as a draft"
+  lane :play do |options|
+    upload_to_play_store(
+      aab: options.fetch(:aab),
+      json_key_data: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON"),
+      track: "internal",
+      release_status: "draft",
+      # The store page itself is edited in Play Console.
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

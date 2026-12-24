@@ -1,0 +1,7 @@
+First release of ByteWatch.
+
+• Live internet speed in the status bar and a silent notification
+• Data usage for every app by day, month and year
+• Wi-Fi and mobile data shown separately
+• Four color themes, in light and dark
+• No ads, no trackers and no internet permission

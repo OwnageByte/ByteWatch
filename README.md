@@ -8,6 +8,17 @@
   Open-source Android app that shows live internet speed in your notifications and tracks data usage per app by day, month and year. No ads, no trackers.
 </p>
 
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_today.png" width="24%" alt="Today's data usage for each app, in the light theme">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_notification.png" width="24%" alt="Live speed notification with download, upload and today's usage">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_month_dark.png" width="24%" alt="A month of data usage, in the dark theme">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_settings.png" width="24%" alt="Settings, with four color themes">
+</p>
+
+## Install
+
+Download the APK from the [latest release](https://github.com/OwnageByte/ByteWatch/releases/latest) and open it on your phone. Android may ask you to allow installs from your browser or file manager first.
+
 ## Features
 
 - [x] Live internet speed in the status bar and a silent notification

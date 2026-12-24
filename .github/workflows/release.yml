@@ -1,0 +1,134 @@
+name: Release
+
+# Pushing a branch such as release/v1.2.0 tests, builds and signs that version, then prepares
+# a draft GitHub release. Publishing the draft creates the tag v1.2.0. See docs/RELEASING.md.
+on:
+  push:
+    branches: ["release/v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      code: ${{ steps.check.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: check
+        run: bash .github/scripts/check-version.sh "$GITHUB_REF_NAME"
+
+  test:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build and sign
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The signing secrets belong to this environment, so only this job can read them.
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No build cache here: a release is always built from scratch.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Unpack the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::The KEYSTORE_BASE64 secret is missing. See docs/RELEASING.md."
+            exit 1
+          fi
+          (umask 077 && printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks")
+      - name: Build the signed APK and app bundle
+        env:
+          BYTEWATCH_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          BYTEWATCH_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          BYTEWATCH_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          BYTEWATCH_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        # The configuration cache could write the passwords to disk.
+        run: ./gradlew :app:assembleRelease :app:bundleRelease --no-configuration-cache --no-build-cache --console=plain
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+      - name: Check the release
+        run: bash .github/scripts/check-release.sh dist "${{ needs.version.outputs.version }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  github:
+    name: Draft the GitHub release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          CODE: ${{ needs.version.outputs.code }}
+        run: |
+          tag="v$VERSION"
+          # A draft from an earlier run of the same version is replaced.
+          if [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
+            gh release delete "$tag" --yes
+          fi
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "ByteWatch $VERSION" \
+            --notes-file "fastlane/metadata/android/en-US/changelogs/$CODE.txt" \
+            "dist/bytewatch_release_$VERSION.apk" "dist/SHA256SUMS.txt" "dist/mapping_$VERSION.txt.gz"
+
+  play:
+    name: Upload to Google Play
+    needs: [version, build]
+    # Off until the PLAY_UPLOAD repository variable is set to true.
+    if: vars.PLAY_UPLOAD == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: play
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "3.4"
+      - run: bundle install
+      - name: Upload as a draft
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bundle exec fastlane android play aab:"$GITHUB_WORKSPACE/dist/bytewatch_release_$VERSION.aab"

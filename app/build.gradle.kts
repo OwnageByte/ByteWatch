@@ -19,6 +19,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The release pipeline passes the signing key in through these variables. Without them,
+    // as on F-Droid or a contributor's computer, the release build is simply left unsigned.
+    val keystorePath = providers.environmentVariable("BYTEWATCH_KEYSTORE_FILE").orNull
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = providers.environmentVariable("BYTEWATCH_KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("BYTEWATCH_KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("BYTEWATCH_KEY_PASSWORD").orNull
+            }
+        }
+    }
+
     buildTypes {
         // A separate app ID lets a debug build be installed next to the release build.
         debug {
@@ -26,6 +40,7 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -44,6 +59,14 @@ android {
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
+    }
+}
+
+// Names the APKs after the build and version, such as bytewatch_release_1.2.0.apk.
+androidComponents {
+    onVariants { variant ->
+        val version = android.defaultConfig.versionName
+        variant.outputs.forEach { it.outputFileName.set("bytewatch_${variant.name}_$version.apk") }
     }
 }
 
